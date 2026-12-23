@@ -18,3 +18,14 @@ def get_router_llm() -> ChatGroq:
         timeout=5,               # a caller can't wait longer than this
         max_retries=1,
     )
+    
+@lru_cache
+def get_extractor_llm() -> ChatGroq:
+    """Return the bigger model that reads facts from what the citizen says."""
+    return ChatGroq(
+        model="openai/gpt-oss-120b",  # a wrong fact gives a wrong decision
+        temperature=0,
+        reasoning_effort="low",
+        timeout=8,
+        max_retries=1,
+    )    

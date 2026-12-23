@@ -4,11 +4,10 @@ import logging
 from langgraph.checkpoint.memory import InMemorySaver
 from langgraph.graph import END, START, StateGraph
 from pydantic import BaseModel
-
+from app.agents.eligibility import eligibility_agent
 from app.llm import get_router_llm
 from app.prompts import SUPERVISOR_PROMPT
 from app.state import AgentState, Route
-from app.tools.eligibility import check_eligibility
 from app.tools.knowledge import search_okf
 
 
@@ -60,13 +59,6 @@ def knowledge_agent(state: AgentState) -> dict:
     """Answer questions about what a scheme is and how it works."""
     result = search_okf(state["messages"][-1].content)
     return {"messages": [("ai", result)]}
-
-
-def eligibility_agent(state: AgentState) -> dict:
-    """Answer questions about whether the citizen qualifies."""
-    result = check_eligibility(state["messages"][-1].content)
-    return {"messages": [("ai", result)]}
-
 
 def pick_route(state: AgentState) -> str:
     """Tell LangGraph which arrow to follow after the supervisor."""

@@ -17,3 +17,17 @@ Examples:
 
 Only choose the route. Never answer the question yourself.
 If you are not sure, choose knowledge."""
+
+
+
+
+EXTRACTOR_PROMPT = """You read a conversation about Indian government schemes and fill in facts about the user's family.
+The user may write in Hindi, Marathi, English, or a mix of them.
+
+Rules:
+- Use only what the USER clearly said. Never guess.
+- If the user did not talk about a field, set it to null. Do not set it to false.
+- If the user gives a short answer such as "yes", "no", "हाँ", "नहीं", "हो" or "नाही",
+  it answers the assistant's last question. Fill in only that field.
+- If the user corrects an earlier answer, use the new answer.
+- If the user is not sure, set the field to null."""

@@ -12,3 +12,7 @@ class AgentState(TypedDict):
     messages: Annotated[list, add_messages]
     # Which agent should handle this message
     route: Route
+    # Which scheme the citizen is asking about, for example "pm_kisan"
+    scheme_id: str | None
+    # What the citizen has told us so far, for example {"owns_farm_land": True}
+    profile: dict
