@@ -5,6 +5,8 @@ from langgraph.graph.message import add_messages
 
 # The only places the supervisor is allowed to send a message.
 Route = Literal["knowledge", "eligibility"]
+# Hindi, Marathi and English. Speech tools use the same codes.
+Language = Literal["hi-IN", "mr-IN", "en-IN"]
 
 
 class AgentState(TypedDict):
@@ -16,3 +18,8 @@ class AgentState(TypedDict):
     scheme_id: str | None
     # What the citizen has told us so far, for example {"owns_farm_land": True}
     profile: dict
+    
+    # The language of the citizen's last message
+    language: Language
+    # The agent's answer in English, before compose_reply translates it
+    draft: str

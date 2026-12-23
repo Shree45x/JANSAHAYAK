@@ -4,7 +4,7 @@ from typing import Literal
 
 from pydantic import BaseModel, Field
 
-from app.llm import get_extractor_llm
+from app.llm import ask_for_json, get_extractor_llm
 from app.prompts import EXTRACTOR_PROMPT
 from app.state import AgentState
 from app.tools.eligibility import check_eligibility
@@ -48,13 +48,9 @@ class CitizenFacts(BaseModel):
     )
     is_nri: bool | None = Field(description="true if anyone in the family is an NRI")
 
-
 def extract_facts(messages: list) -> dict:
     """Ask the LLM to turn the conversation into facts. Keep only the known ones."""
-    extractor = get_extractor_llm().with_structured_output(
-        CitizenFacts, method="json_schema", strict=True
-    )
-    facts = extractor.invoke([("system", EXTRACTOR_PROMPT), *messages[-6:]])
+    facts = ask_for_json(get_extractor_llm(), CitizenFacts, EXTRACTOR_PROMPT, messages)
     return facts.model_dump(exclude_none=True)
 
 
@@ -76,7 +72,7 @@ def eligibility_agent(state: AgentState) -> dict:
         facts = extract_facts(state["messages"])
     except Exception as error:
         logger.warning("Could not read the facts: %s", error)
-        return {"messages": [("ai", "Sorry, I could not understand. Please say that again.")]}
+        return {"draft": "Sorry, I could not understand. Please say that again."}
 
     # A new scheme name replaces the old one. If none was said, keep the old one.
     scheme_id = facts.pop("scheme_id", None) or state.get("scheme_id")
@@ -90,4 +86,4 @@ def eligibility_agent(state: AgentState) -> dict:
     else:
         reply = write_reply(check_eligibility(scheme_id, profile))
 
-    return {"messages": [("ai", reply)], "scheme_id": scheme_id, "profile": profile}
+    return {"draft": reply, "scheme_id": scheme_id, "profile": profile}

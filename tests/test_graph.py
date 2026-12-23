@@ -2,6 +2,7 @@
 import app.agents.eligibility as eligibility
 import app.graph as harness
 from app.rules_engine import PM_KISAN_RULES
+import app.compose as compose
 
 
 def run(text: str, thread_id: str) -> dict:
@@ -10,9 +11,10 @@ def run(text: str, thread_id: str) -> dict:
     return harness.graph.invoke({"messages": [("user", text)]}, config)
 
 
-def fake_llms(monkeypatch, facts: dict) -> None:
-    """Replace both LLMs: always route to eligibility, and return these facts."""
-    monkeypatch.setattr(harness, "ask_llm_for_route", lambda messages: "eligibility")
+def fake_llms(monkeypatch, facts: dict, language: str = "en-IN") -> None:
+    """Replace the LLMs: always route to eligibility, and return these facts."""
+    decision = harness.RouteDecision(route="eligibility", language=language)
+    monkeypatch.setattr(harness, "ask_llm_for_route", lambda messages: decision)
     monkeypatch.setattr(eligibility, "extract_facts", lambda messages: dict(facts))
 
 
@@ -70,3 +72,23 @@ def test_llm_fields_match_the_rules():
     """Every rule needs a field the LLM can fill, with exactly the same name."""
     llm_fields = set(eligibility.CitizenFacts.model_fields) - {"scheme_id"}
     assert llm_fields == {rule.field for rule in PM_KISAN_RULES}
+    
+def test_reply_is_in_the_citizens_language(monkeypatch):
+    """A Hindi speaker gets the translation, and the English draft is kept."""
+    fake_llms(monkeypatch, {"scheme_id": "pm_kisan"}, language="hi-IN")
+    monkeypatch.setattr(compose, "translate", lambda text, language: "हिंदी जवाब")
+    result = run("क्या मुझे पीएम किसान मिलेगा?", "test-hindi")
+    assert result["messages"][-1].content == "हिंदी जवाब"
+    assert "farm land" in result["draft"]
+
+
+def test_english_reply_when_translation_fails(monkeypatch):
+    """When the writer LLM is down, an English reply is better than no reply."""
+
+    def broken_llm(text, language):
+        raise TimeoutError("LLM is down")
+
+    fake_llms(monkeypatch, {"scheme_id": "pm_kisan"}, language="mr-IN")
+    monkeypatch.setattr(compose, "translate", broken_llm)
+    result = run("मला पीएम किसान मिळेल का?", "test-no-translation")
+    assert "farm land" in result["messages"][-1].content    

@@ -14,8 +14,9 @@ def main() -> None:
             continue
         result = graph.invoke({"messages": [("user", text)]}, config)
         print("Bot:", result["messages"][-1].content)
-        print("    route:", result["route"], "| profile:", result.get("profile", {}))
-
+        print("    route:", result["route"], "| language:", result["language"])
+        print("    English:", result["draft"])
+        print("    profile:", result.get("profile", {}))
 
 if __name__ == "__main__":
     main()

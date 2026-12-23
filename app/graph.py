@@ -5,9 +5,10 @@ from langgraph.checkpoint.memory import InMemorySaver
 from langgraph.graph import END, START, StateGraph
 from pydantic import BaseModel
 from app.agents.eligibility import eligibility_agent
-from app.llm import get_router_llm
+from app.compose import compose_reply
+from app.llm import ask_for_json, get_router_llm
 from app.prompts import SUPERVISOR_PROMPT
-from app.state import AgentState, Route
+from app.state import AgentState, Language, Route
 from app.tools.knowledge import search_okf
 
 
@@ -27,16 +28,12 @@ class RouteDecision(BaseModel):
     """The exact shape of the answer we want from the LLM."""
 
     route: Route
+    language: Language
 
 
-def ask_llm_for_route(messages: list) -> Route:
-    """Ask the LLM which agent should handle the last message."""
-    router = get_router_llm().with_structured_output(
-        RouteDecision, method="json_schema", strict=True
-    )
-    # Only the last 6 messages: enough context, but still fast and cheap
-    decision = router.invoke([("system", SUPERVISOR_PROMPT), *messages[-6:]])
-    return decision.route
+def ask_llm_for_route(messages: list) -> RouteDecision:
+    """Ask the LLM for the agent and the language of the last message."""
+    return ask_for_json(get_router_llm(), RouteDecision, SUPERVISOR_PROMPT, messages)
 
 
 def keyword_route(text: str) -> Route:
@@ -45,20 +42,28 @@ def keyword_route(text: str) -> Route:
         return "eligibility"
     return "knowledge"
 
+def guess_language(text: str) -> Language:
+    """Backup plan: Devanagari letters mean Hindi, anything else means English."""
+    if any("\u0900" <= letter <= "\u097f" for letter in text):
+        return "hi-IN"
+    return "en-IN"
+
 
 def supervisor(state: AgentState) -> dict:
-    """Choose the agent with the LLM. If the LLM fails, use keywords."""
+    """Choose the agent and the language with the LLM. If it fails, use the backups."""
     try:
-        return {"route": ask_llm_for_route(state["messages"])}
+        decision = ask_llm_for_route(state["messages"])
+        return {"route": decision.route, "language": decision.language}
     except Exception as error:
         logger.warning("LLM router failed, using keywords: %s", error)
-        return {"route": keyword_route(state["messages"][-1].content)}
+        text = state["messages"][-1].content
+        return {"route": keyword_route(text), "language": guess_language(text)}
 
 
 def knowledge_agent(state: AgentState) -> dict:
     """Answer questions about what a scheme is and how it works."""
-    result = search_okf(state["messages"][-1].content)
-    return {"messages": [("ai", result)]}
+    return {"draft": search_okf(state["messages"][-1].content)}
+
 
 def pick_route(state: AgentState) -> str:
     """Tell LangGraph which arrow to follow after the supervisor."""
@@ -79,8 +84,10 @@ def build_graph():
         pick_route,
         {"knowledge": "knowledge_agent", "eligibility": "eligibility_agent"},
     )
-    builder.add_edge("knowledge_agent", END)
-    builder.add_edge("eligibility_agent", END)
+    builder.add_edge("knowledge_agent", "compose_reply")
+    builder.add_edge("eligibility_agent", "compose_reply")
+    builder.add_edge("compose_reply", END)
+    builder.add_node("compose_reply", compose_reply)
 
     # The checkpointer remembers each conversation by its thread_id
     return builder.compile(checkpointer=InMemorySaver())
