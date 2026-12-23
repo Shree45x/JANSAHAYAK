@@ -1,0 +1,114 @@
+"""The harness: connects the supervisor and the specialist agents into one graph."""
+import logging
+
+from langgraph.checkpoint.memory import InMemorySaver
+from langgraph.graph import END, START, StateGraph
+from pydantic import BaseModel
+from app.agents.eligibility import eligibility_agent
+from app.compose import compose_reply
+from app.llm import ask_for_json, get_router_llm
+from app.prompts import SUPERVISOR_PROMPT
+from app.state import AgentState, Language, Route
+from app.tools.knowledge import search_okf
+
+
+logger = logging.getLogger(__name__)
+
+ELIGIBILITY_WORDS = [
+    # English
+    "eligible", "eligibility", "qualify", "can i get",
+    # Hindi
+    "पात्र", "पात्रता", "मिल सकता", "मिल सकती", "मिलेगा", "मिलेगी",
+    # Marathi
+    "मिळेल", "मिळू शकते",
+]
+
+
+class RouteDecision(BaseModel):
+    """The exact shape of the answer we want from the LLM."""
+
+    route: Route
+    language: Language
+
+
+def ask_llm_for_route(messages: list) -> RouteDecision:
+    """Ask the LLM for the agent and the language of the last message."""
+    return ask_for_json(get_router_llm(), RouteDecision, SUPERVISOR_PROMPT, messages)
+
+
+def keyword_route(text: str) -> Route:
+    """Backup plan: choose a route by keywords when the LLM is not working."""
+    if any(word in text.lower() for word in ELIGIBILITY_WORDS):
+        return "eligibility"
+    return "knowledge"
+
+def guess_language(text: str) -> Language:
+    """Backup plan: Devanagari letters mean Hindi, anything else means English."""
+    if any("\u0900" <= letter <= "\u097f" for letter in text):
+        return "hi-IN"
+    return "en-IN"
+
+
+def supervisor(state: AgentState) -> dict:
+    """Choose the agent and the language with the LLM. If it fails, use the backups."""
+    try:
+        decision = ask_llm_for_route(state["messages"])
+        return {"route": decision.route, "language": decision.language}
+    except Exception as error:
+        logger.warning("LLM router failed, using keywords: %s", error)
+        text = state["messages"][-1].content
+        return {"route": keyword_route(text), "language": guess_language(text)}
+
+
+def knowledge_agent(state: AgentState) -> dict:
+    """Answer questions about what a scheme is and how it works."""
+    return {"draft": search_okf(state["messages"][-1].content)}
+
+
+def pick_route(state: AgentState) -> str:
+    """Tell LangGraph which arrow to follow after the supervisor."""
+    return state["route"]
+
+
+def build_graph():
+    """Add the nodes, connect them, and return a graph that is ready to run."""
+    builder = StateGraph(AgentState)
+
+    builder.add_node("supervisor", supervisor)
+    builder.add_node("knowledge_agent", knowledge_agent)
+    builder.add_node("eligibility_agent", eligibility_agent)
+
+    builder.add_edge(START, "supervisor")
+    builder.add_conditional_edges(
+        "supervisor",
+        pick_route,
+        {"knowledge": "knowledge_agent", "eligibility": "eligibility_agent"},
+    )
+    builder.add_edge("knowledge_agent", "compose_reply")
+    builder.add_edge("eligibility_agent", "compose_reply")
+    builder.add_edge("compose_reply", END)
+    builder.add_node("compose_reply", compose_reply)
+
+    # The checkpointer remembers each conversation by its thread_id
+    return builder.compile(checkpointer=InMemorySaver())
+
+
+graph = build_graph()
+
+
+if __name__ == "__main__":
+    # Each question comes with the route we expect
+    questions = [
+        ("What is PM-Kisan?", "knowledge"),
+        ("Am I eligible for PM-Kisan?", "eligibility"),
+        ("पीएम किसान में कितना पैसा मिलता है?", "knowledge"),
+        ("क्या मुझे पीएम किसान मिल सकता है?", "eligibility"),
+        ("अटल पेन्शन योजना काय आहे?", "knowledge"),
+        ("माझे वय 35 आहे, मला अटल पेन्शन मिळेल का?", "eligibility"),
+    ]
+    for number, (question, expected) in enumerate(questions):
+        # A new thread_id each time, so the questions don't affect each other
+        config = {"configurable": {"thread_id": f"demo-{number}"}}
+        result = graph.invoke({"messages": [("user", question)]}, config)
+        mark = "OK   " if result["route"] == expected else "WRONG"
+        print(mark, result["route"], "|", question)
