@@ -8,6 +8,7 @@ from app.llm import ask_for_json, get_extractor_llm
 from app.prompts import EXTRACTOR_PROMPT
 from app.state import AgentState
 from app.tools.eligibility import check_eligibility
+from app.logging_setup import log_failure
 
 logger = logging.getLogger(__name__)
 
@@ -71,7 +72,7 @@ def eligibility_agent(state: AgentState) -> dict:
     try:
         facts = extract_facts(state["messages"])
     except Exception as error:
-        logger.warning("Could not read the facts: %s", error)
+        log_failure(logger, "Could not read the facts", error)
         return {"draft": "Sorry, I could not understand. Please say that again."}
 
     # A new scheme name replaces the old one. If none was said, keep the old one.

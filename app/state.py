@@ -4,7 +4,7 @@ from typing import Annotated, Literal, TypedDict
 from langgraph.graph.message import add_messages
 
 # The only places the supervisor is allowed to send a message.
-Route = Literal["knowledge", "eligibility"]
+Route = Literal["knowledge", "eligibility", "scam"]
 # Hindi, Marathi and English. Speech tools use the same codes.
 Language = Literal["hi-IN", "mr-IN", "en-IN"]
 
@@ -23,3 +23,6 @@ class AgentState(TypedDict):
     language: Language
     # The agent's answer in English, before compose_reply translates it
     draft: str
+    
+        # True when the safety check found a scam sign in the last message
+    scam_found: bool

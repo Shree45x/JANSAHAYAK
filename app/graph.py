@@ -10,6 +10,9 @@ from app.llm import ask_for_json, get_router_llm
 from app.prompts import SUPERVISOR_PROMPT
 from app.state import AgentState, Language, Route
 from app.tools.knowledge import search_okf
+from app.logging_setup import log_failure, log_node, setup_logging
+from app.language import guess_language
+from app.safety import safety_check, scam_warning
 
 
 logger = logging.getLogger(__name__)
@@ -42,12 +45,6 @@ def keyword_route(text: str) -> Route:
         return "eligibility"
     return "knowledge"
 
-def guess_language(text: str) -> Language:
-    """Backup plan: Devanagari letters mean Hindi, anything else means English."""
-    if any("\u0900" <= letter <= "\u097f" for letter in text):
-        return "hi-IN"
-    return "en-IN"
-
 
 def supervisor(state: AgentState) -> dict:
     """Choose the agent and the language with the LLM. If it fails, use the backups."""
@@ -55,7 +52,7 @@ def supervisor(state: AgentState) -> dict:
         decision = ask_llm_for_route(state["messages"])
         return {"route": decision.route, "language": decision.language}
     except Exception as error:
-        logger.warning("LLM router failed, using keywords: %s", error)
+        log_failure(logger, "LLM router failed, using keywords", error)
         text = state["messages"][-1].content
         return {"route": keyword_route(text), "language": guess_language(text)}
 
@@ -69,25 +66,40 @@ def pick_route(state: AgentState) -> str:
     """Tell LangGraph which arrow to follow after the supervisor."""
     return state["route"]
 
+def after_safety_check(state: AgentState) -> str:
+    """Skip the supervisor and all the LLMs when a scam sign was found."""
+    return "scam_warning" if state["scam_found"] else "supervisor"
+
 
 def build_graph():
     """Add the nodes, connect them, and return a graph that is ready to run."""
     builder = StateGraph(AgentState)
 
-    builder.add_node("supervisor", supervisor)
-    builder.add_node("knowledge_agent", knowledge_agent)
-    builder.add_node("eligibility_agent", eligibility_agent)
-
-    builder.add_edge(START, "supervisor")
+    builder.add_node("supervisor", log_node("supervisor", supervisor))
+    builder.add_node("knowledge_agent", log_node("knowledge_agent", knowledge_agent))
+    builder.add_node("eligibility_agent", log_node("eligibility_agent", eligibility_agent))
+    builder.add_node("compose_reply", log_node("compose_reply", compose_reply))
+    builder.add_node("safety_check", log_node("safety_check", safety_check))
+    builder.add_node("scam_warning", log_node("scam_warning", scam_warning))
+    
+    
+    builder.add_edge(START, "safety_check")
+    builder.add_conditional_edges(
+        "safety_check", after_safety_check, ["scam_warning", "supervisor"]
+    )
     builder.add_conditional_edges(
         "supervisor",
         pick_route,
-        {"knowledge": "knowledge_agent", "eligibility": "eligibility_agent"},
+        {
+            "knowledge": "knowledge_agent",
+            "eligibility": "eligibility_agent",
+            "scam": "scam_warning",
+        },
     )
     builder.add_edge("knowledge_agent", "compose_reply")
     builder.add_edge("eligibility_agent", "compose_reply")
     builder.add_edge("compose_reply", END)
-    builder.add_node("compose_reply", compose_reply)
+    builder.add_edge("scam_warning", END)
 
     # The checkpointer remembers each conversation by its thread_id
     return builder.compile(checkpointer=InMemorySaver())
@@ -97,6 +109,7 @@ graph = build_graph()
 
 
 if __name__ == "__main__":
+    setup_logging()
     # Each question comes with the route we expect
     questions = [
         ("What is PM-Kisan?", "knowledge"),
