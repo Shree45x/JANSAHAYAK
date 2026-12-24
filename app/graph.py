@@ -10,6 +10,7 @@ from app.llm import ask_for_json, get_router_llm
 from app.prompts import SUPERVISOR_PROMPT
 from app.state import AgentState, Language, Route
 from app.tools.knowledge import search_okf
+from app.logging_setup import log_failure, log_node, setup_logging
 
 
 logger = logging.getLogger(__name__)
@@ -55,7 +56,7 @@ def supervisor(state: AgentState) -> dict:
         decision = ask_llm_for_route(state["messages"])
         return {"route": decision.route, "language": decision.language}
     except Exception as error:
-        logger.warning("LLM router failed, using keywords: %s", error)
+        log_failure(logger, "LLM router failed, using keywords", error)
         text = state["messages"][-1].content
         return {"route": keyword_route(text), "language": guess_language(text)}
 
@@ -74,10 +75,12 @@ def build_graph():
     """Add the nodes, connect them, and return a graph that is ready to run."""
     builder = StateGraph(AgentState)
 
-    builder.add_node("supervisor", supervisor)
-    builder.add_node("knowledge_agent", knowledge_agent)
-    builder.add_node("eligibility_agent", eligibility_agent)
-
+    builder.add_node("supervisor", log_node("supervisor", supervisor))
+    builder.add_node("knowledge_agent", log_node("knowledge_agent", knowledge_agent))
+    builder.add_node("eligibility_agent", log_node("eligibility_agent", eligibility_agent))
+    builder.add_node("compose_reply", log_node("compose_reply", compose_reply))
+    
+    
     builder.add_edge(START, "supervisor")
     builder.add_conditional_edges(
         "supervisor",
@@ -87,7 +90,6 @@ def build_graph():
     builder.add_edge("knowledge_agent", "compose_reply")
     builder.add_edge("eligibility_agent", "compose_reply")
     builder.add_edge("compose_reply", END)
-    builder.add_node("compose_reply", compose_reply)
 
     # The checkpointer remembers each conversation by its thread_id
     return builder.compile(checkpointer=InMemorySaver())
@@ -97,6 +99,7 @@ graph = build_graph()
 
 
 if __name__ == "__main__":
+    setup_logging()
     # Each question comes with the route we expect
     questions = [
         ("What is PM-Kisan?", "knowledge"),

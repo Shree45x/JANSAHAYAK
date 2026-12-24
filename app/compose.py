@@ -4,6 +4,7 @@ import logging
 from app.llm import get_writer_llm
 from app.prompts import REPLY_PROMPT
 from app.state import AgentState, Language
+from app.logging_setup import log_failure
 
 logger = logging.getLogger(__name__)
 
@@ -25,7 +26,7 @@ def compose_reply(state: AgentState) -> dict:
     try:
         reply = translate(draft, state["language"])
     except Exception as error:
-        logger.warning("Translation failed, replying in English: %s", error)
+        log_failure(logger, "Translation failed, replying in English", error)
         reply = ""
     # If the translation failed or came back empty, use the English draft
     return {"messages": [("ai", reply or draft)]}
