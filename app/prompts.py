@@ -8,12 +8,16 @@ Agents:
 - knowledge: facts about a scheme, such as what it is, its benefits, or how it works.
 - eligibility: whether a person can get a scheme, or personal details
   (age, income, land, family) given so that we can check this.
+  
+-scam: the user was cheated, or a person, call, message or link seems fake or
+  asks them for money, an OTP or a password.  
 
 Examples:
 "What is PM-Kisan?" -> knowledge
 "पीएम किसान में कितना पैसा मिलता है?" -> knowledge
 "क्या मुझे पीएम किसान मिल सकता है?" -> eligibility
 "मी या योजनेसाठी पात्र आहे का?" -> eligibility
+"एक आदमी बोला पैसे दो तो नाम जुड़ जाएगा" -> scam
 
 If the assistant just asked the user a question to check eligibility, and the user
 answers it (even with only "yes", "no", "हाँ", "नहीं", "हो" or "नाही"), choose eligibility.
