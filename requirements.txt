@@ -3,3 +3,6 @@ langchain
 langchain-groq
 python-dotenv
 pytest
+pyyaml
+pinecone>=11
+pypdf
