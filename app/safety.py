@@ -73,9 +73,14 @@ def safety_check(state: AgentState) -> dict:
     """The first node: look for scam signs before any LLM runs."""
     text = state["messages"][-1].content
     if looks_like_scam(text):
-        return {"scam_found": True, "route": "scam", "language": guess_language(text)}
-    # Always write False, or the True from an older message would stay in the state
-    return {"scam_found": False}
+        return {
+            "scam_found": True,
+            "route": "scam",
+            "language": guess_language(text),
+            "source": None,
+        }
+    # Always reset these, or the values from an older message would stay in the state
+    return {"scam_found": False, "source": None}
 
 
 def scam_warning(state: AgentState) -> dict:

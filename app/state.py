@@ -19,6 +19,8 @@ class AgentState(TypedDict):
     # What the citizen has told us so far, for example {"owns_farm_land": True}
     profile: dict
     
+    # The official link for this answer, to show on the screen
+    source: str | None
     # The language of the citizen's last message
     language: Language
     # The agent's answer in English, before compose_reply translates it

@@ -2,6 +2,7 @@
 type: Scheme
 title: Pradhan Mantri Ujjwala Yojana
 official_link: https://www.pmuy.gov.in
+names: [ujjwala, ujwala, pmuy, उज्ज्वला, उज्वला]
 eligibility:
   all:
     - {field: gender, op: "==", value: female}

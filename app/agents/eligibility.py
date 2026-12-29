@@ -6,6 +6,7 @@ from pydantic import BaseModel, Field
 
 from app.llm import ask_for_json, get_extractor_llm
 from app.prompts import EXTRACTOR_PROMPT
+from app.rules_engine import SCHEME_RULES
 from app.state import AgentState
 from app.tools.eligibility import check_eligibility
 from app.logging_setup import log_failure
@@ -80,11 +81,14 @@ def eligibility_agent(state: AgentState) -> dict:
     # New facts are added to the old ones. For the same field, the new one wins.
     profile = {**state.get("profile", {}), **facts}
 
+    # The knowledge agent saves file names (pm-kisan), but the rules use pm_kisan
+    rules_id = scheme_id.replace("-", "_") if scheme_id else None
+
     if scheme_id is None:
         reply = "Which scheme do you want to check?"
-    elif scheme_id == "other":
+    elif rules_id not in SCHEME_RULES:
         reply = "Right now I can check eligibility only for PM-Kisan."
     else:
-        reply = write_reply(check_eligibility(scheme_id, profile))
+        reply = write_reply(check_eligibility(rules_id, profile))
 
     return {"draft": reply, "scheme_id": scheme_id, "profile": profile}

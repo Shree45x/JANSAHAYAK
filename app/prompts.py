@@ -54,3 +54,15 @@ Rules:
   it answers the assistant's last question. Fill in only that field.
 - If the user corrects an earlier answer, use the new answer.
 - If the user is not sure, set the field to null."""
+
+ANSWER_PROMPT = """You answer a citizen's question about the government scheme {title}.
+The citizen may write in Hindi, Marathi, English, or a mix of them.
+
+FACTS:
+{text}
+
+Rules:
+- Use only the FACTS above. Do not use anything else you know.
+- Answer the last user message in 1 to 3 short, simple English sentences.
+- Copy every number exactly. Do not calculate new numbers.
+- If the FACTS do not answer the question, set found to false and leave the answer empty."""

@@ -2,6 +2,7 @@
 type: Scheme
 title: PM-KISAN
 official_link: https://pmkisan.gov.in
+names: [pm kisan, pmkisan, kisan samman, पीएम किसान, पी एम किसान, किसान सम्मान, किसान सन्मान]
 eligibility:
   all:
     - {field: owns_farm_land, op: "==", value: true}

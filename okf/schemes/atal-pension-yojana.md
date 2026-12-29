@@ -2,6 +2,7 @@
 type: Scheme
 title: Atal Pension Yojana
 official_link: https://pfrda.org.in/web/pfrda/schemes/atal-pension-yojana-apy
+names: [atal pension, apy, अटल पेंशन, अटल पेन्शन]
 eligibility:
   all:
     - {field: age, op: ">=", value: 18}

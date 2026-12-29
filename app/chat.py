@@ -17,6 +17,7 @@ def main() -> None:
         print("Bot:", result["messages"][-1].content)
         print("    route:", result["route"], "| language:", result["language"])
         print("    English:", result["draft"])
+        print("    source:", result["source"])
         print("    profile:", result.get("profile", {}))
 
 if __name__ == "__main__":

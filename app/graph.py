@@ -5,6 +5,7 @@ from langgraph.checkpoint.memory import InMemorySaver
 from langgraph.graph import END, START, StateGraph
 from pydantic import BaseModel
 from app.agents.eligibility import eligibility_agent
+from app.agents.knowledge import knowledge_agent
 from app.compose import compose_reply
 from app.llm import ask_for_json, get_router_llm
 from app.prompts import SUPERVISOR_PROMPT
@@ -55,12 +56,6 @@ def supervisor(state: AgentState) -> dict:
         log_failure(logger, "LLM router failed, using keywords", error)
         text = state["messages"][-1].content
         return {"route": keyword_route(text), "language": guess_language(text)}
-
-
-def knowledge_agent(state: AgentState) -> dict:
-    """Answer questions about what a scheme is and how it works."""
-    return {"draft": search_okf(state["messages"][-1].content)}
-
 
 def pick_route(state: AgentState) -> str:
     """Tell LangGraph which arrow to follow after the supervisor."""
