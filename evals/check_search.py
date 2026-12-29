@@ -17,6 +17,7 @@ QUESTIONS = [
      ["inheritance resulting out of death", "succession due to death"]),
     ("Where can I complain if there is a problem?", ["Grievance Redressal"]),
     ("तक्रार कुठे करायची?", ["Grievance Redressal"]),
+    ("When is the next PM-KISAN instalment?", ["April-July"])
 ]
 
 
@@ -33,7 +34,7 @@ def main() -> None:
         found += bool(ranks)
         result = f"found at {ranks[0]}" if ranks else "NOT FOUND "
         print(f"{result} | {chunks[0]['score']:.3f} | {question}")
-    print(f"\nRight paragraph in the top 3: {found} of {len(QUESTIONS)}")
+    print(f"\nRight paragraph in the top 5: {found} of {len(QUESTIONS)}")
 
 
 if __name__ == "__main__":

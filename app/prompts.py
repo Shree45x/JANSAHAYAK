@@ -65,4 +65,25 @@ Rules:
 - Use only the FACTS above. Do not use anything else you know.
 - Answer the last user message in 1 to 3 short, simple English sentences.
 - Copy every number exactly. Do not calculate new numbers.
-- If the FACTS do not answer the question, set found to false and leave the answer empty."""
+- If the FACTS do not answer the question, set found to false and leave the answer empty.
+  Then write the user's question in search_query, as one full English question.
+  If it is a follow-up, add the missing details from the earlier messages."""
+  
+  
+  
+
+GUIDELINE_PROMPT = """You answer a citizen's question about the government scheme {title}.
+The PASSAGES come from the official guidelines of {date}. Today is {today}.
+
+PASSAGES:
+{passages}
+
+Rules:
+- Use only the PASSAGES above. Do not use anything else you know.
+- Answer in 1 to 3 short, simple English sentences.
+- Copy every number and date exactly. Do not calculate new ones.
+- If a passage gives a time limit that ended before today, do not say that it still applies.
+- If the PASSAGES answer only a part of the question, give that part and say what is missing.
+- Give the page number of the passage you used.
+- If the PASSAGES do not answer the question, set found to false, leave the answer empty
+  and set page to 0."""

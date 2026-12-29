@@ -2,6 +2,7 @@
 type: Scheme
 title: PM-KISAN
 official_link: https://pmkisan.gov.in
+guidelines_date: March 2020
 names: [pm kisan, pmkisan, kisan samman, पीएम किसान, पी एम किसान, किसान सम्मान, किसान सन्मान]
 eligibility:
   all:
@@ -23,6 +24,8 @@ PM-KISAN gives money to farmer families who own farm land.
 - Rs 6,000 a year for each family.
 - It is paid in 3 parts of Rs 2,000, straight into the bank account.
 - A family means husband, wife and children under 18.
+- One part comes in each of these periods: April to July, August to November, and December to March.
+- The exact payment date is not fixed. Check the official website for the next date.
 
 ## Who cannot get it
 - Land owned by an institution, such as a trust or a company.

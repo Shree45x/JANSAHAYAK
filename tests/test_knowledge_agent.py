@@ -18,7 +18,7 @@ def fake_route(monkeypatch, route: str) -> None:
 def fake_answer(monkeypatch, found: bool, answer: str) -> None:
     """Send every message to the knowledge agent, and return this answer."""
     fake_route(monkeypatch, "knowledge")
-    result = KnowledgeAnswer(found=found, answer=answer)
+    result = KnowledgeAnswer(found=found, answer=answer, search_query="")
     monkeypatch.setattr(knowledge, "ask_llm_for_answer", lambda messages, scheme: result)
 
 

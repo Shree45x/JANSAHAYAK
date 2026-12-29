@@ -1,6 +1,7 @@
 """Chat with the graph in the terminal. Type 'exit' to stop."""
 from app.conversation import send_message
 from app.logging_setup import setup_logging
+from app.warmup import warm_up
 
 
 def main() -> None:
@@ -22,4 +23,5 @@ def main() -> None:
 
 if __name__ == "__main__":
     setup_logging()
+    warm_up()
     main()

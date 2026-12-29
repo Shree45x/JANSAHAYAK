@@ -23,7 +23,7 @@ def get_index():
     return get_pinecone().index(name=INDEX_NAME)
 
 
-def search_guidelines(query: str, scheme_id: str, top_k: int = 3) -> list[dict]:
+def search_guidelines(query: str, scheme_id: str, top_k: int = 5) -> list[dict]:
     """Return the chunks of one scheme's PDF that are closest in meaning to the query."""
     response = get_index().documents.search(
         namespace=NAMESPACE,
