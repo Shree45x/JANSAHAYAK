@@ -46,16 +46,22 @@ def keyword_route(text: str) -> Route:
         return "eligibility"
     return "knowledge"
 
+def choose_language(state: AgentState, language: Language) -> Language:
+    """A short answer like "28" or "yes" does not show the language, so keep the last one."""
+    is_short = len(state["messages"][-1].content.split()) <= 2
+    if is_short and state.get("language"):
+        return state["language"]
+    return language
 
 def supervisor(state: AgentState) -> dict:
     """Choose the agent and the language with the LLM. If it fails, use the backups."""
     try:
         decision = ask_llm_for_route(state["messages"])
-        return {"route": decision.route, "language": decision.language}
+        return {"route": decision.route, "language": choose_language(state, decision.language)}
     except Exception as error:
         log_failure(logger, "LLM router failed, using keywords", error)
         text = state["messages"][-1].content
-        return {"route": keyword_route(text), "language": guess_language(text)}
+        return {"route": keyword_route(text), "language": choose_language(state, guess_language(text))}
 
 def pick_route(state: AgentState) -> str:
     """Tell LangGraph which arrow to follow after the supervisor."""

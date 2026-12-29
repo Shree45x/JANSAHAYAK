@@ -87,14 +87,14 @@ def test_polite_reply_when_the_llm_fails(monkeypatch):
 
 @pytest.mark.parametrize(
     "scheme_name, expected",
-    [("PM-Kisan", "farm land"), ("Atal Pension", "only for PM-Kisan")],
+    [("PM-Kisan", "farm land"), ("Atal Pension", "How old")],
 )
 def test_can_i_get_it_after_a_question(monkeypatch, scheme_name, expected):
     """Ask about a scheme, then 'can I get it?': both agents must share the scheme id."""
     fake_answer(monkeypatch, True, "It is a government scheme.")
     send_message(f"What is {scheme_name}?", f"k-switch-{scheme_name}")
     fake_route(monkeypatch, "eligibility")
-    monkeypatch.setattr(eligibility, "extract_facts", lambda messages: {})
+    monkeypatch.setattr(eligibility, "extract_facts", lambda messages, scheme_id: {})
     result = send_message("Can I get it?", f"k-switch-{scheme_name}")
     assert expected in result["draft"]
     
@@ -104,7 +104,7 @@ def test_can_i_get_it_after_a_question(monkeypatch, scheme_name, expected):
 def test_question_after_an_eligibility_check(monkeypatch):
     """Check eligibility first, then 'what documents?': still about PM-Kisan."""
     fake_route(monkeypatch, "eligibility")
-    monkeypatch.setattr(eligibility, "extract_facts", lambda messages: {"scheme_id": "pm_kisan"})
+    monkeypatch.setattr(eligibility, "extract_facts", lambda messages, scheme_id: {"scheme_id": "pm-kisan"})
     send_message("Can I get PM-Kisan?", "k-reverse")
     fake_answer(monkeypatch, True, "You need your Aadhaar number.")
     result = send_message("What documents do I need?", "k-reverse")

@@ -5,10 +5,10 @@ official_link: https://www.pmuy.gov.in
 names: [ujjwala, ujwala, pmuy, उज्ज्वला, उज्वला]
 eligibility:
   all:
-    - {field: gender, op: "==", value: female}
-    - {field: age, op: ">=", value: 18}
-    - {field: has_lpg_connection, op: "==", value: false}
-    - {field: can_sign_poor_household_declaration, op: "==", value: true}
+    - {field: gender, op: "==", value: female, reason: "Only a woman can apply."}
+    - {field: age, op: ">=", value: 18, reason: "The woman must be 18 or older."}
+    - {field: has_lpg_connection, op: "==", value: false, reason: "The household already has a gas connection."}
+    - {field: can_sign_poor_household_declaration, op: "==", value: true, reason: "The household must be able to sign the poor household declaration."}
 ---
 # Pradhan Mantri Ujjwala Yojana (PMUY)
 

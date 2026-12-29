@@ -30,5 +30,5 @@ def test_every_file_has_the_agreed_shape(concept_id):
     assert data["title"]
     assert data["official_link"].startswith("https://")
     for rule in data["eligibility"]["all"]:
-        assert set(rule) == {"field", "op", "value"}
+        assert set(rule) == {"field", "op", "value", "reason"}
         assert rule["op"] in {">=", "<=", "==", "<"}

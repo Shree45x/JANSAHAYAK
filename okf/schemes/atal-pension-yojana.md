@@ -5,10 +5,10 @@ official_link: https://pfrda.org.in/web/pfrda/schemes/atal-pension-yojana-apy
 names: [atal pension, apy, अटल पेंशन, अटल पेन्शन]
 eligibility:
   all:
-    - {field: age, op: ">=", value: 18}
-    - {field: age, op: "<", value: 40}
-    - {field: has_bank_account, op: "==", value: true}
-    - {field: income_tax_payer, op: "==", value: false}
+    - {field: age, op: ">=", value: 18, reason: "You must be 18 or older to join."}
+    - {field: age, op: "<", value: 40, reason: "You must join before you turn 40."}
+    - {field: has_bank_account, op: "==", value: true, reason: "You need a savings account in a bank or post office. You can open one and then apply."}
+    - {field: income_tax_payer, op: "==", value: false, reason: "People who pay income tax, or ever paid it, cannot join."}
 ---
 # Atal Pension Yojana (APY)
 

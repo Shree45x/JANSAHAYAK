@@ -14,6 +14,7 @@ def warm_up() -> None:
     start = time.perf_counter()
     try:
         send_message("What is PM-Kisan?", "warm-up")   # wakes up the LLMs
+        send_message("Am I eligible for PM-Kisan?", "warm-up")
         search_guidelines("instalment", "pm-kisan")    # wakes up Pinecone
     except Exception as error:
         log_failure(logger, "Warm-up failed", error)

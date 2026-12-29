@@ -44,7 +44,7 @@ Reply only with the translation."""
 
 
 
-EXTRACTOR_PROMPT = """You read a conversation about Indian government schemes and fill in facts about the user's family.
+EXTRACTOR_PROMPT = """You read a conversation about Indian government schemes and fill in facts about the user and their family.
 The user may write in Hindi, Marathi, English, or a mix of them.
 
 Rules:
