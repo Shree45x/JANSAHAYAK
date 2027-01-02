@@ -2,6 +2,7 @@
 type: Scheme
 title: Atal Pension Yojana
 official_link: https://pfrda.org.in/web/pfrda/schemes/atal-pension-yojana-apy
+helpline: "1800-110-069"
 names: [atal pension, apy, अटल पेंशन, अटल पेन्शन]
 eligibility:
   all:
@@ -35,3 +36,7 @@ Atal Pension Yojana gives a monthly pension after the age of 60. You pay a small
 2. Fill in the APY Registration Form and choose your pension amount.
 3. Submit the form there.
 4. Pay your part regularly until the age of 60.
+
+## If you have a problem
+- Call the Atal Pension Yojana help desk: 1800-110-069. The call is free.
+- If you already have an account, you can also call 1800-889-1030.

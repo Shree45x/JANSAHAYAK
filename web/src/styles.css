@@ -1,0 +1,193 @@
+/* All the styles. The colours and fonts come from our "JanSahayak AI – UI screens" design. */
+:root {
+  --page: #f3eee3;
+  --surface: #fffdf8;
+  --band: #e7e0d1;
+  --line: #d9d1c0;
+  --line-strong: #a79f8c;
+  --ink: #1e211c;
+  --quiet: #5b5f55;
+  --green: #1e5b3a;
+  --green-dark: #123d26;
+  --red: #a23b2a;
+  --red-light: #f6ddd7;
+  color-scheme: light;
+}
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  background: var(--page);
+  color: var(--ink);
+  font: 400 17px/1.5 'Mukta', sans-serif;
+}
+
+h1, h2, p, ul { margin: 0; padding: 0; }
+ul { list-style: none; }
+button, input { font: inherit; color: inherit; }
+button { cursor: pointer; }
+a { color: var(--green); }
+
+:focus-visible { outline: 3px solid var(--green); outline-offset: 2px; }
+
+/* The header and the writing box stay in place. Only the chat in the middle scrolls. */
+.app {
+  display: flex;
+  flex-direction: column;
+  height: 100dvh;
+}
+.chat { flex: 1; overflow-y: auto; }
+
+/* On a wide screen, keep the lines short and everything in one centred column */
+.header, .welcome, .messages, .composer {
+  width: 100%;
+  max-width: 720px;
+  margin-inline: auto;
+  padding-inline: 16px;
+}
+
+/* ---------- Header ---------- */
+.header {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 10px;
+  padding-block: 10px;
+}
+.logo {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  background: var(--green);
+  color: var(--surface);
+  font: 800 19px/1 'Martel', serif;
+  padding-top: 5px;
+}
+.name { margin-right: auto; font: 800 19px/1.4 'Martel', serif; }
+.languages {
+  display: flex;
+  padding: 3px;
+  border-radius: 999px;
+  background: var(--band);
+}
+.languages button {
+  min-height: 36px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 999px;
+  background: none;
+  font-size: 15px;
+}
+.languages button[aria-pressed='true'] { background: var(--ink); color: var(--page); font-weight: 600; }
+.new-chat {
+  min-height: 36px;
+  padding: 0 12px;
+  border: 0;
+  background: none;
+  color: var(--green);
+  font-size: 15px;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+/* ---------- First screen ---------- */
+.welcome { padding-block: 24px; }
+.welcome h1 { font: 800 28px/1.45 'Martel', serif; text-wrap: balance; }
+.intro { margin-top: 8px; color: var(--quiet); }
+.schemes { margin-top: 20px; border-top: 1px solid var(--line); }
+.schemes li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 16px;
+  padding: 14px 0;
+  border-bottom: 1px solid var(--line);
+}
+.schemes h2 { font-size: 18px; font-weight: 700; }
+.promise {
+  margin-top: 24px;
+  padding: 14px 16px;
+  border: 1.5px dashed var(--line-strong);
+  border-radius: 12px;
+  font-size: 15px;
+}
+
+/* ---------- Buttons with a ready answer ---------- */
+.choices { display: flex; flex-wrap: wrap; gap: 8px; }
+.choices button, .failed button {
+  min-height: 44px; /* big enough for a thumb */
+  padding: 0 16px;
+  border: 1px solid var(--green);
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--green);
+  font-weight: 600;
+}
+.choices button:hover, .failed button:hover { background: var(--green); color: var(--surface); }
+
+/* ---------- Messages ---------- */
+.messages { display: flex; flex-direction: column; gap: 12px; }
+.messages:not(:empty) { padding-block: 16px; }
+.bubble {
+  max-width: 85%;
+  width: fit-content;
+  padding: 10px 14px;
+  border: 1px solid var(--line);
+  border-radius: 4px 14px 14px 14px;
+  background: var(--surface);
+  overflow-wrap: anywhere; /* a long link must not break the page */
+}
+.bubble.citizen {
+  align-self: flex-end;
+  border-color: var(--green);
+  border-radius: 14px 4px 14px 14px;
+  background: var(--green);
+  color: var(--surface);
+}
+.bubble.warning { border: 2px solid var(--red); background: var(--red-light); }
+.bot { display: flex; flex-direction: column; gap: 10px; }
+.source { margin-top: 8px; color: var(--quiet); font-size: 14px; }
+
+.thinking { display: flex; align-items: center; gap: 10px; color: var(--quiet); }
+.dots { display: flex; gap: 4px; }
+.dots i {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--green);
+  animation: blink 1.2s infinite;
+}
+.dots i:nth-child(2) { animation-delay: 0.2s; }
+.dots i:nth-child(3) { animation-delay: 0.4s; }
+@keyframes blink { 0%, 60%, 100% { opacity: 0.25; } 30% { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .dots i { animation: none; } }
+
+.failed { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; color: var(--red); }
+
+/* ---------- Writing box ---------- */
+.composer { display: flex; gap: 8px; padding-block: 10px 14px; }
+.composer input {
+  flex: 1;
+  min-width: 0;
+  height: 48px;
+  padding: 0 18px;
+  border: 1.5px solid var(--line-strong);
+  border-radius: 999px;
+  background: var(--surface);
+}
+.composer button {
+  height: 48px;
+  padding: 0 20px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--green);
+  color: var(--surface);
+  font-weight: 600;
+}
+.composer button:hover:enabled { background: var(--green-dark); }
+.composer button:disabled { background: var(--band); color: var(--quiet); cursor: default; }

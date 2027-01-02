@@ -6,3 +6,5 @@ pytest
 pyyaml
 pinecone>=11
 pypdf
+fastapi
+uvicorn

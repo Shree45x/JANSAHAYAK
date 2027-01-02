@@ -1,14 +1,19 @@
 """The question we ask when a fact is missing, written by us in all three languages.
 
 These are not translated by the LLM, because a wrong word here gives a wrong decision.
+This file also reads the clear answers, such as "हो" or "28", without the LLM.
 """
+import re
 
 QUESTIONS = {
     # Used by PM-KISAN: these are about the whole family
     "owns_farm_land": {
-        "en-IN": "Does your family own farm land in its own name?",
-        "hi-IN": "क्या आपके परिवार के नाम पर खेती की ज़मीन है?",
-        "mr-IN": "तुमच्या कुटुंबाच्या नावावर शेतजमीन आहे का?",
+        "en-IN": "Do you, your husband or wife, or your children under 18 own farm land? "
+        "Do not count land in the name of a parent, brother or uncle.",
+        "hi-IN": "क्या आपके, आपके पति या पत्नी के, या 18 साल से छोटे बच्चों के नाम पर "
+        "खेती की ज़मीन है? माता-पिता, भाई या चाचा के नाम की ज़मीन मत गिनिए।",
+        "mr-IN": "तुमच्या, तुमच्या पती किंवा पत्नीच्या, किंवा 18 वर्षांखालील मुलांच्या नावावर "
+        "शेतजमीन आहे का? आई-वडील, भाऊ किंवा काकांच्या नावावरची जमीन मोजू नका.",
     },
     "land_before_feb_2019": {
         "en-IN": "Did your family own this land before 1 February 2019, or inherit it?",
@@ -85,9 +90,9 @@ QUESTIONS = {
         "mr-IN": "अर्ज करणारी व्यक्ती इन्कम टॅक्स भरते का, किंवा पूर्वी कधी भरला आहे का?",
     },
     "has_lpg_connection": {
-        "en-IN": "Does anyone in the household already have a gas connection?",
-        "hi-IN": "क्या घर में किसी के नाम पर पहले से गैस कनेक्शन है?",
-        "mr-IN": "घरात कोणाच्या नावावर आधीच गॅस कनेक्शन आहे का?",
+        "en-IN": "Does anyone on your family's ration card already have a gas connection?",
+        "hi-IN": "आपके राशन कार्ड में जिनके नाम हैं, क्या उनमें से किसी के पास पहले से गैस कनेक्शन है?",
+        "mr-IN": "तुमच्या रेशन कार्डवर ज्यांची नावे आहेत, त्यांपैकी कोणाकडे आधीच गॅस कनेक्शन आहे का?",
     },
     "can_sign_poor_household_declaration": {
         "en-IN": "Can you sign the poor household declaration? You cannot sign it if anyone at "
@@ -104,3 +109,48 @@ QUESTIONS = {
 
 # Finds the Hindi and Marathi version from the English question
 FIXED_REPLIES = {question["en-IN"]: question for question in QUESTIONS.values()}
+
+# Finds the field from a question in any language, such as "How old is..." -> "age"
+FIELD_OF_QUESTION = {
+    text: field for field, question in QUESTIONS.items() for text in question.values()
+}
+
+
+def field_we_asked(messages: list) -> str | None:
+    """Return the field the bot asked about just before the citizen's last message."""
+    if len(messages) < 2:
+        return None
+    return FIELD_OF_QUESTION.get(messages[-2].content)
+
+
+# Answers that can mean only one thing. Anything longer goes to the LLM.
+YES = {"yes", "y", "yeah", "ho", "hoy", "haan", "han", "haa", "ha", "ji haan", "हो", "होय",
+       "हाँ", "हां", "हा", "जी हाँ", "जी हां"}
+NO = {"no", "n", "nope", "nahi", "nahin", "nai", "ji nahi", "नाही", "नाय", "नहीं", "नही", "जी नहीं"}
+NOT_SURE = {"i don't know", "i do not know", "don't know", "not sure", "mahit nahi", "mahiti nahi",
+            "pata nahi", "pata nahin", "माहीत नाही", "माहिती नाही", "पता नहीं", "पता नही"}
+
+
+def read_short_answer(messages: list) -> dict | None:
+    """Turn a clear answer into a fact, for example {"age": 28}. None means: ask the LLM.
+
+    This is safer than an LLM, because "हो" can never be misread. It is also much faster.
+    """
+    field = field_we_asked(messages)
+    if field is None:
+        return None
+    text = messages[-1].content.lower().replace("’", "'")
+    answer = " ".join(re.sub(r"[.,!।]", " ", text).split())
+
+    if answer in NOT_SURE:
+        return {"not_sure": True}
+    if field == "age":
+        return {"age": int(answer)} if re.fullmatch(r"\d{1,3}", answer) else None
+    if field == "gender":
+        # The question is "Is it a woman?". A "no" does not tell us the gender.
+        return {"gender": "female"} if answer in YES else None
+    if answer in YES:
+        return {field: True}
+    if answer in NO:
+        return {field: False}
+    return None

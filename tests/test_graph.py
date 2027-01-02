@@ -39,7 +39,8 @@ def test_agent_remembers_facts_between_turns(monkeypatch):
 
     fake_llms(monkeypatch, {"paid_income_tax": True})
     second = run("We pay income tax", "test-memory")
-    assert second["profile"] == {"owns_farm_land": True, "paid_income_tax": True}
+    assert second["profile"]["owns_farm_land"] is True
+    assert second["profile"]["paid_income_tax"] is True
     assert "not appear to be eligible" in second["messages"][-1].content
 
 
@@ -76,7 +77,7 @@ def test_llm_fields_match_the_rules():
         for concept_id in list_concepts()
         for rule in load_scheme(concept_id)["eligibility"]["all"]
     }
-    llm_fields = set(eligibility.CitizenFacts.model_fields) - {"scheme_id"}
+    llm_fields = set(eligibility.CitizenFacts.model_fields) - {"scheme_id", "not_sure", "land_owner"}
     assert llm_fields == rule_fields == set(QUESTIONS)
 
 

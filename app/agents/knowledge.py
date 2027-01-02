@@ -89,6 +89,7 @@ def answer_from_guidelines(question: str, scheme_id: str, scheme: dict) -> dict 
         "draft": f"{result.answer} This is from the official guidelines of "
         f"{scheme['guidelines_date']}.",
         "source": f"{scheme['official_link']} (Operational Guidelines, page {page})",
+        "tools_used": ["read_concept", "search_guidelines"],
     }
 
 
@@ -116,7 +117,8 @@ def find_answer(messages: list, scheme_id: str, scheme: dict) -> dict:
 
     return {
         "draft": "I do not have verified information to answer this question about "
-        f"{scheme['title']}. Please check the official website."
+        f"{scheme['title']}. Please check the official website, "
+        f"or call the helpline: {scheme['helpline']}."
     }
 
 
@@ -130,9 +132,10 @@ def knowledge_agent(state: AgentState) -> dict:
     if scheme is None:
         titles = ", ".join(load_scheme(concept_id)["title"] for concept_id in list_concepts())
         return {"draft": f"Which scheme do you want to know about? I know these: {titles}."}
-    # An answer from the PDF brings its own source, which replaces this one
+    # An answer from the PDF brings its own source and tools, which replace these
     return {
         "scheme_id": scheme_id,
         "source": scheme["official_link"],
+        "tools_used": ["read_concept"],
         **find_answer(state["messages"], scheme_id, scheme),
     }

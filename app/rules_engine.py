@@ -13,8 +13,12 @@ OPERATORS = {
 }
 
 
-def check_rules(scheme_id: str, profile: dict) -> dict:
-    """Check a citizen's profile against every rule in the scheme's OKF file."""
+def check_rules(scheme_id: str, profile: dict, unsure: list[str] | None = None) -> dict:
+    """Check a citizen's profile against every rule in the scheme's OKF file.
+
+    unsure = fields the citizen does not know. We don't ask about them again,
+    but we also never say "eligible" while one of them is open.
+    """
     scheme = load_scheme(scheme_id)
     if scheme is None:
         raise ValueError(f"No scheme file for: {scheme_id}")
@@ -32,11 +36,16 @@ def check_rules(scheme_id: str, profile: dict) -> dict:
         elif not OPERATORS[rule["op"]](value, rule["value"]):
             reasons.append(rule["reason"])
 
+    # The fields we can still ask about
+    to_ask = [field for field in missing_fields if field not in (unsure or [])]
+
     # One failed rule is enough to say no, even if other answers are missing
     if reasons:
         status = "not_eligible"
-    elif missing_fields:
+    elif to_ask:
         status = "need_more_info"
+    elif missing_fields:
+        status = "not_sure"  # only the answers the citizen does not know are left
     else:
         status = "eligible"
 
@@ -44,7 +53,7 @@ def check_rules(scheme_id: str, profile: dict) -> dict:
         "status": status,
         "reasons": reasons,
         "missing_fields": missing_fields,
-        "next_question": QUESTIONS[missing_fields[0]]["en-IN"] if status == "need_more_info" else None,
+        "next_question": QUESTIONS[to_ask[0]]["en-IN"] if status == "need_more_info" else None,
     }
 
 
