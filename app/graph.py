@@ -13,7 +13,7 @@ from app.prompts import SUPERVISOR_PROMPT
 from app.state import AgentState, Language, Route
 from app.tools.knowledge import search_okf
 from app.logging_setup import log_failure, log_node, setup_logging
-from app.language import guess_language, guess_roman
+from app.language import guess_language, guess_local_language
 from app.questions import field_we_asked, read_short_answer
 from app.safety import might_be_scam, safety_check, scam_warning
 
@@ -60,8 +60,8 @@ def choose_language(state: AgentState, language: Language) -> Language:
     is_short = len(state["messages"][-1].content.split()) <= 2
     if is_short and state.get("language"):
         return state["language"]
-    # The LLM often calls Marathi in English letters Hindi. Our word list knows better.
-    return guess_roman(state["messages"][-1].content) or language
+    # The LLM often calls Marathi Hindi. When our word lists are sure, they win.
+    return guess_local_language(state["messages"][-1].content) or language
 
 def supervisor(state: AgentState) -> dict:
     """Choose the agent and the language with the LLM. If it fails, use the backups."""
@@ -141,4 +141,4 @@ if __name__ == "__main__":
         config = {"configurable": {"thread_id": f"demo-{number}"}}
         result = graph.invoke({"messages": [("user", question)]}, config)
         mark = "OK   " if result["route"] == expected else "WRONG"
-        print(mark, result["route"], "|", question)
+        print(mark, result["route"], "|", question)

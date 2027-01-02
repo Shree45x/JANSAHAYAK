@@ -36,7 +36,8 @@ def setup_logging() -> None:
 def log_failure(log: logging.Logger, message: str, error: Exception) -> None:
     """Log a problem that we recovered from, without any personal data."""
     # Only the error's type. Its text can repeat what the citizen said.
-    log.warning("%s: %s", message, type(error).__name__)
+    # "extra" is not printed. The eval script uses it to see why an LLM call failed.
+    log.warning("%s: %s", message, type(error).__name__, extra={"error": error})
     # The full error is shown only with LOG_LEVEL=DEBUG, on your own computer
     log.debug("Full error", exc_info=error)
 
@@ -57,4 +58,4 @@ def log_node(name: str, node):
         logger.info("%s finished in %.0f ms", name, milliseconds)
         return result
 
-    return run_node
+    return run_node

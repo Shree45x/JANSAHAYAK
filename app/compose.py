@@ -1,7 +1,7 @@
 """The last node: gives the citizen the answer in their own language."""
 import logging
 
-from app.llm import get_writer_llm
+from app.llm import call_with_backup, get_writer_llm
 from app.prompts import REPLY_PROMPT
 from app.state import AgentState, Language
 from app.logging_setup import log_failure
@@ -15,7 +15,8 @@ LANGUAGE_NAMES = {"hi-IN": "Hindi", "mr-IN": "Marathi"}
 def translate(text: str, language: Language) -> str:
     """Ask the LLM to translate the English draft."""
     prompt = REPLY_PROMPT.format(language=LANGUAGE_NAMES[language])
-    return get_writer_llm().invoke([("system", prompt), ("user", text)]).content.strip()
+    messages = [("system", prompt), ("user", text)]
+    return call_with_backup(get_writer_llm(), lambda llm: llm.invoke(messages).content.strip())
 
 
 def compose_reply(state: AgentState) -> dict:
@@ -33,4 +34,4 @@ def compose_reply(state: AgentState) -> dict:
         log_failure(logger, "Translation failed, replying in English", error)
         reply = ""
     # If the translation failed or came back empty, use the English draft
-    return {"messages": [("ai", reply or draft)]}
+    return {"messages": [("ai", reply or draft)]}
