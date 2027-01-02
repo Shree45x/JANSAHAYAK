@@ -1,7 +1,7 @@
 """The eligibility agent: collects facts, asks for missing ones, and gives the result."""
 import logging
 from typing import Literal
-from pydantic import BaseModel, Field, create_model
+from pydantic import BaseModel, Field, create_model, model_validator
 from app.tools.knowledge import list_concepts, load_scheme, search_okf
 
 from app.llm import ask_for_json, get_extractor_llm
@@ -21,7 +21,21 @@ LandOwner = Literal["me", "husband_or_wife", "child_under_18", "parent", "other_
 OWNERS_THAT_COUNT = {"me", "husband_or_wife", "child_under_18"}
 
 
-class CitizenFacts(BaseModel):
+class Facts(BaseModel):
+    """The base of CitizenFacts. It repairs an answer where the LLM left out some fields."""
+
+    @model_validator(mode="before")
+    @classmethod
+    def fill_missing_fields(cls, data: dict) -> dict:
+        """Sarvam leaves out a field that the user did not talk about. Groq sends null.
+
+        Both mean the same: we don't know it yet. So we never guess a value here.
+        """
+        empty = {name: None for name in cls.model_fields}
+        return {**empty, "not_sure": False, **data}
+
+
+class CitizenFacts(Facts):
     """Facts the LLM must look for. null means the user has not told us."""
 
     scheme_id: Literal["pm-kisan", "atal-pension-yojana", "pmuy", "other"] | None = Field(
@@ -101,7 +115,7 @@ def facts_model(scheme_id: str | None) -> type[BaseModel]:
         for name, field in CitizenFacts.model_fields.items()
         if name in needed
     }
-    return create_model("CitizenFacts", **fields)
+    return create_model("CitizenFacts", __base__=Facts, **fields)
 
 
 def extract_facts(messages: list, scheme_id: str | None) -> dict:

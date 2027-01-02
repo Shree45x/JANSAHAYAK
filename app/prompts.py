@@ -47,6 +47,8 @@ Rules:
 - Keep the meaning exactly the same. Never turn a "no" into a "yes" or a "maybe".
 - Keep every number, date and scheme name.
 - Do not add advice, greetings or explanations.
+- In Marathi, use the words people in Maharashtra know: Patwari = तलाठी,
+  land records = जमिनीची कागदपत्रे (7/12 उतारा), instalment = हप्ता.
 - If the message is a question, only translate it. Do not answer it.
 
 Reply only with the translation."""
@@ -63,6 +65,8 @@ Rules:
 - If the user gives a short answer such as "yes", "no", "हाँ", "नहीं", "हो" or "नाही",
   it answers the assistant's last question. Fill in only that field.
 - If the user corrects an earlier answer, use the new answer.
+- A question can also tell you a fact. "Can I apply if we already have a gas connection?"
+  means that the family has a gas connection.
 - Family means the user, the husband or wife, and children under 18. If the user talks only
   about a parent, brother, uncle or another relative, do not use it for a field about the family.
 - If the user says whose name the land is in, such as "माझ्या काकाच्या नावावर जमीन आहे",
@@ -80,8 +84,10 @@ Rules:
 - Use only the FACTS above. Do not use anything else you know.
 - Answer the last user message in 1 to 3 short, simple English sentences.
 - Copy every number exactly. Do not calculate new numbers.
-- A short question such as "and if there is?" or "asel tar kay?" is about your last message.
-  If a condition in the FACTS would then not be met, say clearly that they cannot get the scheme.
+- "What if...?", "अगर हो तो?" or "asel tar?" asks what happens when a condition is NOT met.
+  Find that condition in your last message, and say clearly what happens then.
+  Example: you said "You must join before you turn 40." User: "zale asel tar?"
+  Answer: "If you are already 40, you cannot join."
 - If the FACTS do not answer the question, set found to false and leave the answer empty.
   Then write the user's question in search_query, as one full English question.
   If it is a follow-up, add the missing details from the earlier messages."""
@@ -103,4 +109,4 @@ Rules:
 - If the PASSAGES answer only a part of the question, give that part and say what is missing.
 - Give the page number of the passage you used.
 - If the PASSAGES do not answer the question, set found to false, leave the answer empty
-  and set page to 0."""
+  and set page to 0."""

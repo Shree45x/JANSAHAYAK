@@ -1,5 +1,6 @@
 """Checks the golden set and the eval script, without calling the real LLM."""
 import pytest
+from langchain_core.exceptions import OutputParserException
 
 import app.agents.knowledge as knowledge
 import app.graph as harness
@@ -59,7 +60,8 @@ def test_commas_in_numbers_do_not_matter():
 def eval_files(monkeypatch, tmp_path):
     """Use a small golden set and a temporary folder. Return the list of waiting times."""
     monkeypatch.setattr(evals, "HISTORY", tmp_path / "history.csv")
-    monkeypatch.setattr(evals, "RESULTS", tmp_path / "results.csv")
+    monkeypatch.setattr(evals, "results_file", lambda: tmp_path / f"{evals.llm.provider}.csv")
+    monkeypatch.setattr(evals.llm, "provider", "groq")
     monkeypatch.setattr(evals.sys, "argv", ["run_evals"])
     rows = [make_row(id="1"), make_row(id="2", question="They are demanding money"),
             make_row(id="3", question="What is PM-KISAN?", expected_route="knowledge")]
@@ -124,3 +126,20 @@ def test_scores_never_use_the_backup_model(monkeypatch, eval_files):
     set_router(monkeypatch, None)
     evals.main()
     assert evals.llm.use_backup_model is False
+
+
+def test_two_llms_can_be_compared(monkeypatch, eval_files):
+    """Each LLM has its own results, and the history says which one it was."""
+    set_router(monkeypatch, None)
+    evals.main()
+    monkeypatch.setattr(evals.sys, "argv", ["run_evals", "--sarvam"])
+    evals.main()
+    lines = evals.HISTORY.read_text().splitlines()
+    assert [line.split(",")[1] for line in lines] == ["provider", "groq", "sarvam"]
+
+
+def test_wrong_format_gives_a_short_message():
+    """The error text of LangChain is a full screen long, and waiting 30 seconds is useless."""
+    error = OutputParserException("Failed to parse " + "x" * 5000)
+    assert len(evals.explain(error)) < 100
+    assert evals.seconds_to_wait(error) == 1

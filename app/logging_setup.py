@@ -33,11 +33,23 @@ def setup_logging() -> None:
     logging.getLogger("app").setLevel(os.getenv("LOG_LEVEL", "INFO"))
 
 
+def get_status_code(error: Exception) -> int | None:
+    """Return the HTTP status, such as 429. Sarvam hides the real error inside its own one."""
+    for candidate in (error, error.__cause__):
+        code = getattr(candidate, "status_code", None)
+        if code:
+            return code
+    return None
+
+
 def log_failure(log: logging.Logger, message: str, error: Exception) -> None:
     """Log a problem that we recovered from, without any personal data."""
-    # Only the error's type. Its text can repeat what the citizen said.
+    # Only the error's type and status. Its text can repeat what the citizen said.
+    # 403 = wrong key, 429 = limit reached or no credits left
+    code = get_status_code(error)
+    reason = f"{type(error).__name__} (status {code})" if code else type(error).__name__
     # "extra" is not printed. The eval script uses it to see why an LLM call failed.
-    log.warning("%s: %s", message, type(error).__name__, extra={"error": error})
+    log.warning("%s: %s", message, reason, extra={"error": error})
     # The full error is shown only with LOG_LEVEL=DEBUG, on your own computer
     log.debug("Full error", exc_info=error)
 

@@ -23,9 +23,9 @@ PM-KISAN gives money to farmer families who own farm land.
 
 ## Benefits
 - Rs 6,000 a year for each family.
-- It is paid in 3 parts of Rs 2,000, straight into the bank account.
+- It is paid in 3 instalments of Rs 2,000, straight into the bank account.
 - A family means husband, wife and children under 18.
-- The 3 parts come in April to July, August to November, and December to March. Check the official website for the exact date.
+- The 3 instalments come in April to July, August to November, and December to March. Check the official website for the exact date.
 
 ## Who cannot get it
 - Land owned by an institution, such as a trust or a company.
@@ -54,6 +54,9 @@ The family must have owned the land on 1 February 2019. Land inherited later bec
 2. Fill in the farmer, bank and land details.
 3. Complete eKYC. It is compulsory.
 4. Check the application on the same website.
+
+## False information
+If the self-declaration is not correct, the money must be paid back, and there can be a penalty under the law.
 
 ## If you have a problem
 - Call the PM-KISAN helpline: 155261 or 011-24300606.

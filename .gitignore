@@ -10,4 +10,4 @@ node_modules/
 dist/
 
 # The answers of the last eval run. history.csv is kept.
-evals/results.csv
+evals/results-*.csv

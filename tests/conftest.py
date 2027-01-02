@@ -1,6 +1,8 @@
 """Shared test setup. pytest loads this file by itself."""
 import pytest
 from langchain_groq import ChatGroq
+from langchain_sarvam import ChatSarvam
+import app.llm as llm
 import app.tools.guidelines as guidelines
 
 @pytest.fixture(autouse=True)
@@ -11,6 +13,9 @@ def no_real_llm(monkeypatch):
         raise RuntimeError("A test tried to call the real LLM")
 
     monkeypatch.setattr(ChatGroq, "_generate", blocked)
+    monkeypatch.setattr(ChatSarvam, "_generate", blocked)
+    # The tests must not depend on the provider in your .env
+    monkeypatch.setattr(llm, "provider", "groq")
     
 
 
@@ -21,4 +26,4 @@ def no_real_pinecone(monkeypatch):
     def blocked():
         raise RuntimeError("A test tried to call the real Pinecone")
 
-    monkeypatch.setattr(guidelines, "get_index", blocked)    
+    monkeypatch.setattr(guidelines, "get_index", blocked)    

@@ -3,9 +3,10 @@
 Run it from the main project folder:     python -m evals.run_evals
 Only some questions, by their id:        python -m evals.run_evals 12 34 42
 Forget the unfinished run, start again:  python -m evals.run_evals --new
-It uses your real Groq and Pinecone keys from .env.
+Compare the LLMs on the same questions:  python -m evals.run_evals --sarvam   (or --groq)
+It uses your real keys from .env.
 
-Every answer is saved at once. If Groq's limit stops the run, use the same command later:
+Every answer is saved at once. If a limit stops the run, use the same command later:
 it continues with the questions that are still missing.
 
 How to write a row in golden_set.csv:
@@ -25,16 +26,19 @@ from datetime import datetime
 from pathlib import Path
 from uuid import uuid4
 
+from langchain_core.exceptions import OutputParserException
+
 import app.llm as llm
 from app.conversation import send_message
+from app.logging_setup import get_status_code
 
 FOLDER = Path(__file__).resolve().parent
 GOLDEN_SET = FOLDER / "golden_set.csv"
-RESULTS = FOLDER / "results.csv"  # every answer of the last run, to read in Excel
 HISTORY = FOLDER / "history.csv"  # one line for each full run, to see if we improve
 
-PAUSE_SECONDS = 6   # the free Groq plan allows only some requests per minute
-WAIT_SECONDS = 30   # after a failed call, when Groq does not tell us how long to wait
+# The pause between two questions. The free Groq plan allows only 10 requests per minute.
+PAUSE_SECONDS = {"groq": 6, "sarvam": 2}
+WAIT_SECONDS = 30   # after a failed call, when we don't know how long to wait
 MAX_TRIES = 3
 CHECKS = ["route", "scheme", "facts", "forbidden", "language"]
 
@@ -58,16 +62,32 @@ class FailureCollector(logging.Handler):
 
 def explain(error: Exception) -> str:
     """Say in simple words why a call failed."""
+    if isinstance(error, OutputParserException):
+        return f"{llm.provider} answered in the wrong format, {MAX_TRIES} times."
     text = str(error)
     if "per day" in text:
         again = re.search(r"try again in ([\dhms.]+\w)", text)
         when = f" Groq says: try again in {again[1]}." if again else " Try again tomorrow."
         return "Groq's limit for one DAY is used up." + when
-    return f"{type(error).__name__}. Check your internet, your keys in .env and your Groq limits."
+    if isinstance(error, ValueError):  # for example: the key is missing in .env
+        return text
+    code = get_status_code(error)
+    if code in (401, 403):
+        return f"The {llm.provider} key is not accepted. Check it in .env."
+    if code in (402, 429):
+        return f"You reached a limit of {llm.provider}, or your credits are used up."
+    return f"{type(error).__name__} (status {code}). Check your internet and your keys in .env."
+
+
+def results_file() -> Path:
+    """Every answer of the last run, to read in Excel. Each LLM has its own file."""
+    return FOLDER / f"results-{llm.provider}.csv"
 
 
 def seconds_to_wait(error: Exception) -> float:
     """Groq often says how long to wait, for example "try again in 7.66s"."""
+    if isinstance(error, OutputParserException):
+        return 1  # waiting does not help against a wrong format
     again = re.search(r"try again in (?:(\d+)m)?([\d.]+)s", str(error))
     return int(again[1] or 0) * 60 + float(again[2]) + 1 if again else WAIT_SECONDS
 
@@ -173,6 +193,7 @@ def print_report(results: list[dict]) -> dict:
     good = sum(result["status"] == "OK" for result in results)
     return {
         "date": datetime.now().strftime("%Y-%m-%d %H:%M"),
+        "provider": llm.provider,
         "correct": good,
         "questions": len(results),
         "percent": round(100 * good / len(results), 1),
@@ -189,9 +210,9 @@ def read_golden_set() -> list[dict]:
 
 def read_unfinished_run(rows: list[dict]) -> list[dict]:
     """Return the saved results if the last run stopped in the middle. Otherwise []."""
-    if not RESULTS.exists():
+    if not results_file().exists():
         return []
-    with RESULTS.open(encoding="utf-8-sig", newline="") as file:
+    with results_file().open(encoding="utf-8-sig", newline="") as file:
         saved = list(csv.DictReader(file))
     # Keep a result only if its row in the golden set is still exactly the same
     saved = [result for result in saved if any(row.items() <= result.items() for row in rows)]
@@ -200,7 +221,7 @@ def read_unfinished_run(rows: list[dict]) -> list[dict]:
 
 def save_results(results: list[dict]) -> None:
     """Save every answer, so you can read them in Excel."""
-    with RESULTS.open("w", encoding="utf-8-sig", newline="") as file:
+    with results_file().open("w", encoding="utf-8-sig", newline="") as file:
         writer = csv.DictWriter(file, fieldnames=list(results[0]))
         writer.writeheader()
         writer.writerows(results)
@@ -233,7 +254,11 @@ def main() -> None:
     logging.getLogger("app").propagate = False  # keep the log lines out of our report
 
     rows = read_golden_set()
-    wanted_ids = [argument for argument in sys.argv[1:] if argument != "--new"]
+    for name in llm.MODELS:
+        if f"--{name}" in sys.argv:
+            llm.provider = name
+    wanted_ids = [argument for argument in sys.argv[1:] if not argument.startswith("--")]
+    print(f"Testing the bot with {llm.provider}.")
     results = []
     if wanted_ids:
         rows = [row for row in rows if row["id"] in wanted_ids]
@@ -254,7 +279,7 @@ def main() -> None:
         print_result(result)
         if not wanted_ids:  # a few chosen questions must not replace the full run
             save_results(results)
-        time.sleep(PAUSE_SECONDS)
+        time.sleep(PAUSE_SECONDS[llm.provider])
 
     if not results:
         return
@@ -266,7 +291,7 @@ def main() -> None:
               "Use the same command later to continue.")
     else:
         save_history(numbers)
-        print(f"\nFinished. Every answer is in {RESULTS.name}. Open it in Excel.")
+        print(f"\nFinished. Every answer is in {results_file().name}. Open it in Excel.")
 
 
 if __name__ == "__main__":

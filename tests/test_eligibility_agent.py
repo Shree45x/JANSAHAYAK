@@ -113,3 +113,23 @@ def test_every_question_has_three_languages(field):
     """A missing language would crash a real conversation."""
     assert set(QUESTIONS[field]) == {"en-IN", "hi-IN", "mr-IN"}
     assert all(QUESTIONS[field].values())
+
+
+@pytest.mark.parametrize("scheme_id", [None, "pm-kisan", "atal-pension-yojana", "pmuy"])
+def test_missing_fields_mean_not_told_yet(scheme_id):
+    """Sarvam left out every field that the citizen did not talk about, and we crashed."""
+    model = eligibility.facts_model(scheme_id)
+    facts = model.model_validate({"scheme_id": "pm-kisan"}).model_dump(exclude_none=True)
+    assert facts == {"scheme_id": "pm-kisan", "not_sure": False}
+
+
+def test_llm_must_still_send_every_field():
+    """The repair must not change the format we ask for, because Groq needs all the fields."""
+    schema = eligibility.facts_model("atal-pension-yojana").model_json_schema()
+    assert set(schema["required"]) == set(schema["properties"])
+
+
+def test_a_wrong_value_is_still_an_error():
+    """We only repair missing fields. A strange age must not become a fact."""
+    with pytest.raises(ValueError):
+        eligibility.facts_model("atal-pension-yojana").model_validate({"age": "young"})

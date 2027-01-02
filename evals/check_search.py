@@ -7,6 +7,8 @@ QUESTIONS = [
      ["Sale Deed", "Transferees are not entitled"]),
     ("What happens if I give false information in the self declaration?",
      ["liable for recovery"]),
+    # The real bot could not answer this one on 2 Jan 2027, with Groq and with Sarvam
+    ("What happens if I give false information for PM-KISAN?", ["liable for recovery"]),
     ("In which months are the instalments paid?", ["April-July"]),
     ("साल में किस्त किन महीनों में आती है?", ["April-July"]),
     ("What is the rule for community owned land in Nagaland?", ["village council"]),
@@ -38,4 +40,4 @@ def main() -> None:
 
 
 if __name__ == "__main__":
-    main()
+    main()

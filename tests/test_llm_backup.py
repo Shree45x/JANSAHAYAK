@@ -1,10 +1,15 @@
-"""Checks that the bot still works when one Groq model has reached its limit."""
+"""Checks the choice between Groq and Sarvam, and the backup model when a limit is reached."""
+import logging
+
 import httpx
 import pytest
 from groq import RateLimitError
+from langchain_sarvam.chat_models import ChatSarvamError
+from sarvamai.core.api_error import ApiError
 
 import app.compose as compose
 import app.llm as llm
+from app.logging_setup import log_failure
 
 
 def limit_error() -> RateLimitError:
@@ -59,3 +64,67 @@ def test_translation_uses_the_backup(monkeypatch):
     monkeypatch.setattr(compose, "call_with_backup", fake_call)
     assert compose.translate("It helps farmers.", "mr-IN") == "मराठी उत्तर"
     assert calls == ["openai/gpt-oss-120b"]
+
+
+@pytest.fixture
+def sarvam(monkeypatch):
+    """Choose Sarvam, with a key that is not real."""
+    monkeypatch.setenv("SARVAM_API_KEY", "not-a-real-key")
+    monkeypatch.setattr(llm, "provider", "sarvam")
+    llm.make_llm.cache_clear()
+    yield
+    llm.make_llm.cache_clear()
+
+
+def sarvam_error(status_code: int) -> Exception:
+    """Sarvam's package hides the real error inside its own error."""
+    error = ChatSarvamError("Sarvam said no")
+    error.__cause__ = ApiError(status_code=status_code, body=None)
+    return error
+
+
+def test_one_line_in_env_changes_the_llm(sarvam):
+    """All three jobs must use Sarvam, without thinking and with a time limit."""
+    for get_llm in (llm.get_router_llm, llm.get_extractor_llm, llm.get_writer_llm):
+        model = get_llm()
+        assert model.model_name == "sarvam-105b"
+        assert model.reasoning_effort == "none"
+        assert model.model_kwargs["request_options"]["timeout_in_seconds"] <= 8
+
+
+def test_wrong_provider_name_gives_a_clear_error(monkeypatch):
+    """A typing mistake in .env must be easy to find."""
+    monkeypatch.setattr(llm, "provider", "sarvan")
+    with pytest.raises(ValueError, match="groq, sarvam"):
+        llm.get_router_llm()
+
+
+@pytest.mark.parametrize("status_code", [429, 503])
+def test_groq_helps_when_sarvam_has_a_limit(sarvam, status_code):
+    """The citizen still gets an answer when Sarvam is busy or the credits are used up."""
+    used = []
+
+    def call(model):
+        used.append(model.model_name)
+        if model.model_name == "sarvam-105b":
+            raise sarvam_error(status_code)
+        return "answer"
+
+    assert llm.call_with_backup(llm.get_writer_llm(), call) == "answer"
+    assert used == ["sarvam-105b", "openai/gpt-oss-120b"]
+
+
+def test_a_wrong_key_is_not_hidden_by_the_backup(sarvam):
+    """403 means a wrong key. We want to see that, and not use Groq silently."""
+
+    def call(model):
+        raise sarvam_error(403)
+
+    with pytest.raises(ChatSarvamError):
+        llm.call_with_backup(llm.get_writer_llm(), call)
+
+
+def test_log_shows_the_status_code(caplog):
+    """"ChatSarvamError" alone does not tell you that the key is wrong."""
+    log_failure(logging.getLogger("app"), "LLM failed", sarvam_error(403))
+    assert "LLM failed: ChatSarvamError (status 403)" in caplog.text
