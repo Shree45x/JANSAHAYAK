@@ -29,6 +29,7 @@ def test_every_file_has_the_agreed_shape(concept_id):
     assert data["type"] == "Scheme"
     assert data["title"]
     assert data["official_link"].startswith("https://")
+    assert isinstance(data["helpline"], str)  # in quotes, or YAML makes it a number
     for rule in data["eligibility"]["all"]:
-        assert set(rule) == {"field", "op", "value"}
-        assert rule["op"] in {">=", "<=", "==", "<"}
+        assert set(rule) == {"field", "op", "value", "reason"}
+        assert rule["op"] in {">=", "<=", "==", "<"}

@@ -5,7 +5,7 @@ from langchain_core.messages import HumanMessage
 import app.graph as harness
 from app.conversation import send_message
 from app.language import guess_language
-from app.safety import hide_personal_numbers, looks_like_scam
+from app.safety import hide_personal_numbers, looks_like_scam, might_be_scam
 
 
 @pytest.mark.parametrize(
@@ -40,6 +40,9 @@ def test_useful_numbers_stay(text):
         "मला व्हॉट्सअॅपवर पीएम किसानची लिंक आली",
         "ते माझ्याकडे पैसे मागत आहेत",
         "agent OTP maang raha hai",
+        "The agent asked me for 500 rupees",
+        "Agent wants 500 rupees to add my name",
+        "I received a link on SMS",
     ],
 )
 def test_scams_are_found(text):
@@ -55,11 +58,36 @@ def test_scams_are_found(text):
         "Do I need an OTP for e-KYC?",
         "Send me the official link",
         "हाँ",
+        # These were wrongly called scams before 2 Jan 2027
+        "Is any fee asked for the PM-Kisan application?",
+        "I asked at the bank, when will the money come?",
+        "Which documents are asked for, and how much money will I get?",
+        "Kya form bharne ke liye fee maangte hain?",
+        "I got a gas connection, where is the official link?",
+        "पीएम किसान का पैसा मांगने के लिए क्या करें?",
+        "अर्जासाठी फी मागतात का?",
+        "She wants to know how much money she gets",
+        "Someone is asking for feedback",
     ],
 )
 def test_normal_questions_are_not_scams(text):
     """Money, OTP or a link alone is a normal question."""
     assert not looks_like_scam(text)
+
+
+def test_possible_scam_still_gets_a_warning_when_the_llm_is_down(monkeypatch):
+    """We are not sure about this one. Without the LLM, a warning is the safer choice."""
+
+    def broken(messages):
+        raise RuntimeError("The LLM is down")
+
+    text = "He told me the fee is 500, he asked today"
+    assert not looks_like_scam(text)
+    assert might_be_scam(text)
+    monkeypatch.setattr(harness, "ask_llm_for_route", broken)
+    result = send_message(text, "test-maybe-scam")
+    assert result["route"] == "scam"
+    assert "1930" in result["messages"][-1].content
 
 
 def test_language_is_guessed():

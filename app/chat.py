@@ -1,6 +1,7 @@
 """Chat with the graph in the terminal. Type 'exit' to stop."""
 from app.conversation import send_message
 from app.logging_setup import setup_logging
+from app.warmup import warm_up
 
 
 def main() -> None:
@@ -17,8 +18,10 @@ def main() -> None:
         print("Bot:", result["messages"][-1].content)
         print("    route:", result["route"], "| language:", result["language"])
         print("    English:", result["draft"])
+        print("    source:", result["source"])
         print("    profile:", result.get("profile", {}))
 
 if __name__ == "__main__":
     setup_logging()
+    warm_up()
     main()

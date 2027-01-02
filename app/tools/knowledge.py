@@ -2,7 +2,10 @@
 
 The bot uses this file to get checked facts about a scheme.
 """
+import re
 from pathlib import Path
+
+import yaml
 
 # This file is app/tools/knowledge.py, so parents[2] is the main project folder
 SCHEMES_FOLDER = Path(__file__).resolve().parents[2] / "okf" / "schemes"
@@ -27,6 +30,29 @@ def read_concept(concept_id: str) -> str:
 
 
 
-def search_okf(query: str) -> str:
-    """Return scheme information for a question. FAKE for now: we build the real one next."""
-    return f"[fake knowledge result for: {query}]"
+def load_scheme(concept_id: str | None) -> dict | None:
+    """Split one scheme file into its data and its text. None if there is no such file."""
+    # The eligibility agent saves pm_kisan, but the file is pm-kisan
+    concept_id = (concept_id or "").replace("_", "-")
+    if concept_id not in list_concepts():
+        return None
+    # The file is: --- YAML data --- text for people
+    _, data, text = read_concept(concept_id).split("---", 2)
+    return {**yaml.safe_load(data), "text": text.strip()}
+
+
+def simplify(text: str) -> str:
+    """Lowercase the text and turn every symbol into a space: "PM-Kisan?" -> " pm kisan "."""
+    # \u0900-\u097f are the Hindi and Marathi letters
+    return " " + re.sub(r"[^a-z0-9\u0900-\u097f]+", " ", text.lower()) + " "
+
+
+def search_okf(query: str) -> list[str]:
+    """Return the ids of the schemes named in the query, or an empty list. Never guess."""
+    query = simplify(query)
+    return [
+        concept_id
+        for concept_id in list_concepts()
+        # rstrip keeps the space in front, so "apy" does not match "therapy"
+        if any(simplify(name).rstrip() in query for name in load_scheme(concept_id)["names"])
+    ]

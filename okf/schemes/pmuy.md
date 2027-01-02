@@ -2,12 +2,14 @@
 type: Scheme
 title: Pradhan Mantri Ujjwala Yojana
 official_link: https://www.pmuy.gov.in
+helpline: "1800-266-6696"
+names: [ujjwala, ujwala, pmuy, उज्ज्वला, उज्वला]
 eligibility:
   all:
-    - {field: gender, op: "==", value: female}
-    - {field: age, op: ">=", value: 18}
-    - {field: has_lpg_connection, op: "==", value: false}
-    - {field: can_sign_poor_household_declaration, op: "==", value: true}
+    - {field: gender, op: "==", value: female, reason: "Only a woman can apply."}
+    - {field: age, op: ">=", value: 18, reason: "The woman must be 18 or older."}
+    - {field: has_lpg_connection, op: "==", value: false, reason: "Someone on the family's ration card already has a gas connection."}
+    - {field: can_sign_poor_household_declaration, op: "==", value: true, reason: "The household must be able to sign the poor household declaration."}
 ---
 # Pradhan Mantri Ujjwala Yojana (PMUY)
 
@@ -19,7 +21,8 @@ PMUY gives a cooking gas (LPG) connection to women from poor households.
 
 ## Who can apply
 - A woman aged 18 or more.
-- Nobody in the household has an LPG connection.
+- Nobody on the family's ration card has an LPG connection. If someone on it already has one, she cannot get this connection.
+- Only the people on the family's ration card, or on another state document that lists the family, are counted.
 - The household is poor. She signs a Deprivation Declaration to confirm this.
 
 ## Who cannot sign the declaration
@@ -50,3 +53,6 @@ Migrant families can give a self-declaration for the address and family list.
 ## How to apply
 1. Apply online at https://www.pmuy.gov.in, or visit any LPG distributor.
 2. Submit the KYC form, the declaration and the documents.
+
+## If you have a problem
+- Talk to your LPG distributor, or call the helpline: 1800-266-6696.

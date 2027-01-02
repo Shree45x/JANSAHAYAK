@@ -5,14 +5,17 @@ from langgraph.checkpoint.memory import InMemorySaver
 from langgraph.graph import END, START, StateGraph
 from pydantic import BaseModel
 from app.agents.eligibility import eligibility_agent
+from app.agents.knowledge import knowledge_agent
 from app.compose import compose_reply
+from app.help_reply import help_reply
 from app.llm import ask_for_json, get_router_llm
 from app.prompts import SUPERVISOR_PROMPT
 from app.state import AgentState, Language, Route
 from app.tools.knowledge import search_okf
 from app.logging_setup import log_failure, log_node, setup_logging
-from app.language import guess_language
-from app.safety import safety_check, scam_warning
+from app.language import guess_language, guess_roman
+from app.questions import field_we_asked, read_short_answer
+from app.safety import might_be_scam, safety_check, scam_warning
 
 
 logger = logging.getLogger(__name__)
@@ -23,7 +26,7 @@ ELIGIBILITY_WORDS = [
     # Hindi
     "पात्र", "पात्रता", "मिल सकता", "मिल सकती", "मिलेगा", "मिलेगी",
     # Marathi
-    "मिळेल", "मिळू शकते",
+    "मिळेल", "मिळू शकते", "एलिजिबल", "milel",
 ]
 
 
@@ -39,28 +42,39 @@ def ask_llm_for_route(messages: list) -> RouteDecision:
     return ask_for_json(get_router_llm(), RouteDecision, SUPERVISOR_PROMPT, messages)
 
 
-def keyword_route(text: str) -> Route:
-    """Backup plan: choose a route by keywords when the LLM is not working."""
+def keyword_route(messages: list) -> Route:
+    """Backup plan: choose a route without the LLM."""
+    text = messages[-1].content
+    # A wrong warning is better than a missed scam
+    if might_be_scam(text):
+        return "scam"
+    # The bot just asked an eligibility question, so this is the answer to it
+    if field_we_asked(messages) and "?" not in text:
+        return "eligibility"
     if any(word in text.lower() for word in ELIGIBILITY_WORDS):
         return "eligibility"
     return "knowledge"
 
+def choose_language(state: AgentState, language: Language) -> Language:
+    """A short answer like "28" or "yes" does not show the language, so keep the last one."""
+    is_short = len(state["messages"][-1].content.split()) <= 2
+    if is_short and state.get("language"):
+        return state["language"]
+    # The LLM often calls Marathi in English letters Hindi. Our word list knows better.
+    return guess_roman(state["messages"][-1].content) or language
 
 def supervisor(state: AgentState) -> dict:
     """Choose the agent and the language with the LLM. If it fails, use the backups."""
+    # "हो" or "28" after our own question: no LLM is needed, so the reply is much faster
+    if read_short_answer(state["messages"]) is not None:
+        return {"route": "eligibility", "language": state["language"]}
     try:
         decision = ask_llm_for_route(state["messages"])
-        return {"route": decision.route, "language": decision.language}
+        return {"route": decision.route, "language": choose_language(state, decision.language)}
     except Exception as error:
         log_failure(logger, "LLM router failed, using keywords", error)
         text = state["messages"][-1].content
-        return {"route": keyword_route(text), "language": guess_language(text)}
-
-
-def knowledge_agent(state: AgentState) -> dict:
-    """Answer questions about what a scheme is and how it works."""
-    return {"draft": search_okf(state["messages"][-1].content)}
-
+        return {"route": keyword_route(state["messages"]), "language": choose_language(state, guess_language(text))}
 
 def pick_route(state: AgentState) -> str:
     """Tell LangGraph which arrow to follow after the supervisor."""
@@ -81,6 +95,7 @@ def build_graph():
     builder.add_node("compose_reply", log_node("compose_reply", compose_reply))
     builder.add_node("safety_check", log_node("safety_check", safety_check))
     builder.add_node("scam_warning", log_node("scam_warning", scam_warning))
+    builder.add_node("help_reply", log_node("help_reply", help_reply))
     
     
     builder.add_edge(START, "safety_check")
@@ -94,12 +109,14 @@ def build_graph():
             "knowledge": "knowledge_agent",
             "eligibility": "eligibility_agent",
             "scam": "scam_warning",
+            "help": "help_reply",
         },
     )
     builder.add_edge("knowledge_agent", "compose_reply")
     builder.add_edge("eligibility_agent", "compose_reply")
     builder.add_edge("compose_reply", END)
     builder.add_edge("scam_warning", END)
+    builder.add_edge("help_reply", END)
 
     # The checkpointer remembers each conversation by its thread_id
     return builder.compile(checkpointer=InMemorySaver())

@@ -2,6 +2,6 @@
 from app.rules_engine import check_rules
 
 
-def check_eligibility(scheme_id: str, profile: dict) -> dict:
-    """Return eligible, not_eligible or need_more_info, with the reasons."""
-    return check_rules(scheme_id, profile)
+def check_eligibility(scheme_id: str, profile: dict, unsure: list[str] | None = None) -> dict:
+    """Return eligible, not_eligible, need_more_info or not_sure, with the reasons."""
+    return check_rules(scheme_id, profile, unsure)

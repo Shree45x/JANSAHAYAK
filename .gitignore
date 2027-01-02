@@ -4,3 +4,7 @@ __pycache__/
 .env
 .venv/
 __pycache__/
+
+# The React app
+node_modules/
+dist/
